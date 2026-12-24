@@ -530,7 +530,7 @@ class SQLDataRecorder(BaseDataRecorder):
         self.conn = sqlite3.connect(db_path, check_same_thread=False)
         # Finalize the connection independently of object-cycle collection;
         # newer Python versions report delayed SQLite cleanup as a warning.
-        weakref.finalize(self, sqlite3.Connection.close, self.conn)
+        self._finalizer = weakref.finalize(self, sqlite3.Connection.close, self.conn)
         self.metadata: dict[str, dict] = {}
         super().__init__(model, config)
 
@@ -689,6 +689,19 @@ class SQLDataRecorder(BaseDataRecorder):
 
         return summary_data
 
+
+    def close(self) -> None:
+        """Close the SQLite connection safely (idempotent)."""
+        if hasattr(self, "_finalizer") and self._finalizer.alive:
+            self._finalizer()
+        elif hasattr(self, "conn") and self.conn is not None:
+            self.conn.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        self.close()
     def __del__(self):  # pragma : no cover
         """Close database connection on cleanup."""
         if hasattr(self, "conn"):

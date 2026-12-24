@@ -2535,3 +2535,16 @@ def test_state_first_read_by_the_recording_at_the_end():
     data = recorder.get_table_dataframe("batteries")
     assert data["time"].tolist() == [3.0]
     assert data["charge"].tolist() == [10.0]
+
+
+def test_sql_data_recorder_close_idempotent_and_context_manager(tmp_path):
+    from mesa import Model
+    from mesa.experimental.data_collection.datarecorders import SQLDataRecorder
+
+    db_path = tmp_path / "rec.db"
+    model = Model(rng=1)
+    with SQLDataRecorder(model, {}, db_path=str(db_path)) as rec:
+        assert rec.conn is not None
+        rec.close()
+        rec.close()
+    db_path.unlink()
