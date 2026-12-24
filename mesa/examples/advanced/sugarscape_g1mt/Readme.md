@@ -41,7 +41,7 @@ The model demonstrates several Mesa concepts and features:
  - Property layers for sugar and spice
  - Dynamically removing agents from the grid and the model when they die
  - Data Collection at the model and agent level
- - custom solara matplotlib space visualization
+ - custom solara altair space visualization
 
 
 ## How to Run
